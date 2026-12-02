@@ -1,9 +1,9 @@
-# LocateAnything-Vision: Cắt Bỏ LLM Để Nhận Diện Thời Gian Thực
+# Từ YOLO Đến LocateAnything-Vision — Cắt Bỏ LLM Để Nhanh Và Chính Xác
 
 ## TỔNG QUAN
-- **Chủ đề:** Vấn đề của LocateAnything-3B, giải pháp tách nhánh Vision-Only (`LocateAnything-Vision`), và benchmark đối chiếu với YOLOv8, YOLO26, và MoonViT-SO-400M gốc.
+- **Chủ đề:** YOLO nhanh nhưng độ chính xác chưa cao → chuyển sang LocateAnything-3B → LocateAnything quá nặng → cắt bỏ phần LLM (`Qwen2.5-3B`) để tạo `LocateAnything-Vision` → benchmark đối chiếu.
 - **Đối tượng khán giả:** Kỹ sư AI / Computer Vision và học viên AI20k Track 4.
-- **Tổng thời lượng dự kiến:** ~4 phút · ~560 từ · 10 slides.
+- **Tổng thời lượng dự kiến:** ~4 phút · ~570 từ · 10 slides.
 - **Tone:** Thẳng thắn, đảo ngược kỳ vọng, thực chiến kỹ thuật.
 - **Style mặc định:** Nền trắng, chữ đen, font `Bahnschrift` (đỏ/tối + gạch bỏ cho phủ định; xanh lá cho giải pháp).
 
@@ -12,164 +12,145 @@
 ### Slide 1 — Hook (~15s)
 - **Bố cục:** Câu khẳng định
 - **Màu sắc:** Trắng mặc định
-- **Hiển thị trên slide:**
-  - *Câu khẳng định:* `3.6 tỷ tham số chỉ để tìm… một chiếc xe buýt?`
+- **Hiển thị trên slide:** `YOLO chạy 30 mili-giây. Vậy bài toán kết thúc rồi chứ?`
 - **Lời nói:**
 
-  Hãy tưởng tượng bạn cần tìm đúng một chiếc xe buýt trong ảnh camera giao thông.
+  Đa số dự án Computer Vision đều bắt đầu bằng YOLO vì nó chạy chỉ mất 30 mili-giây một khung hình.
 
-  Nhưng thay vì dùng một bộ dò gọn nhẹ, bạn lại bế nguyên một mô hình ngôn ngữ 3 tỷ tham số vào GPU.
+  Nghe qua thì tưởng bài toán nhận diện thế là xong rồi.
 
 ---
 
-### Slide 2 — Nghịch lý VLM (~20s)
+### Slide 2 — Vấn đề 1: YOLO nhanh nhưng chưa đủ chính xác (~20s)
 - **Bố cục:** Câu khẳng định
 - **Màu sắc:** Đỏ + gạch bỏ
-- **Hiển thị trên slide:**
-  - *Câu khẳng định:* `~~VLM càng to càng tốt~~` · `9.48 GB VRAM · 984 ms / ảnh · OOM khi GPU bận`
+- **Hiển thị trên slide:** `~~Nhanh là đủ dùng~~` · `YOLOv8n mAP@0.5 trên COCO128 chỉ 0.610 · Sót vật thể nhỏ · Khóa cứng 80 class`
 - **Lời nói:**
 
   **[Chuyển Slide — Nền đỏ, gạch bỏ chữ]**
 
-  Tưởng rằng mô hình càng lớn thì càng ngon, nhưng thực tế lại phũ phàng hơn nhiều.
+  Thế nhưng khi đưa vào cảnh thật, cái giá của việc quá nhẹ bắt đầu lộ ra.
 
-  LocateAnything-3B ngốn 9.48 GB VRAM và mất gần 1 giây cho một tấm ảnh trên RTX 3090 — thậm chí văng luôn lỗi hết bộ nhớ khi GPU đang chia sẻ tác vụ khác.
+  Trên COCO128, YOLOv8n chỉ đạt mAP@0.5 là 0.610 — dễ sót vật thể nhỏ, đôi lúc báo nhầm, và bị khóa cứng trong 80 class cố định.
 
 ---
 
-### Slide 3 — Thực tế hai thái cực (~30s)
+### Slide 3 — Chuyển sang LocateAnything-3B (~25s)
 - **Bố cục:** Tiêu đề + 2 Hình ảnh
 - **Màu sắc:** Trắng mặc định
 - **Hiển thị trên slide:**
-  - **Tiêu đề:** `**Một bên nhìn kỹ nhưng chậm — Một bên nhanh nhưng mù class mới**`
+  - **Tiêu đề:** `**Thế nên ta chuyển sang LocateAnything-3B để nhìn chính xác hơn**`
   - **Visual & Caption:**
-    1. `[Hình 1: ảnh zidane.jpg]` — *Caption:* `LocateAnything-3B bắt đủ 2 cà vạt (~1s)`
-    2. `[Hình 2: ảnh bus.jpg]` — *Caption:* `YOLO chạy ~30ms nhưng khóa cứng 80 class`
+    1. `[Hình 1: ảnh zidane.jpg]` — *Caption:* `LocateAnything bắt đủ 2 cà vạt — YOLO chỉ thấy 1`
+    2. `[Hình 2: ảnh bus.jpg]` — *Caption:* `YOLOv8n báo nhầm stop sign — LocateAnything chuẩn 5/5`
 - **Lời nói:**
 
   **[Chỉ Hình 1: zidane.jpg]**
 
-  Công bằng mà nói, LocateAnything-3B nhìn rất tinh — trên tấm ảnh Zidane, nó bắt trọn cả 2 chiếc cà vạt trong khi các mẫu YOLO đều sót mất một chiếc.
+  Thế nên ta chuyển sang LocateAnything-3B — và ngay lập tức con mắt nó tinh hơn hẳn: ở ảnh Zidane, nó bắt trọn cả 2 chiếc cà vạt trong khi toàn bộ 4 bản YOLO đều sót mất một chiếc.
 
   **[Click — Chỉ Hình 2: bus.jpg]**
 
-  Thế nhưng ở chiều ngược lại, YOLOv8 và YOLO26 chỉ mất 30 đến 35 mili-giây và chưa tới 140 MB VRAM — đổi lại, bạn bị khóa cứng trong 80 class của COCO.
+  Ở ảnh xe buýt, nó bắt chuẩn xác 5/5 mục tiêu mà không dính báo nhầm như YOLOv8n.
 
 ---
 
-### Slide 4 — Thủ phạm thật sự (~15s)
+### Slide 4 — Vấn đề 2: LocateAnything quá nặng (~20s)
+- **Bố cục:** Câu khẳng định
+- **Màu sắc:** Đỏ
+- **Hiển thị trên slide:** `Nhưng LocateAnything-3B quá nặng` · `3.6 tỷ tham số · 9.48 GB VRAM · ~1 giây/ảnh · OOM ngay khi GPU bận`
+- **Lời nói:**
+
+  **[Chuyển Slide — Nền đỏ]**
+
+  Tuy nhiên, vừa giải quyết được độ chính xác thì lại đụng ngay bức tường khác: nó quá nặng.
+
+  3.6 tỷ tham số, ngốn 9.48 GB VRAM, mất gần 1 giây cho một tấm ảnh trên RTX 3090 — và văng lỗi hết bộ nhớ ngay khi GPU đang chạy thêm việc khác.
+
+---
+
+### Slide 5 — Thủ phạm thật sự: Nhánh LLM (~15s)
 - **Bố cục:** Câu khẳng định
 - **Màu sắc:** Nền tối
-- **Hiển thị trên slide:**
-  - *Câu khẳng định:* `Vấn đề không nằm ở con mắt. Mà ở… cái miệng 3 tỷ tham số.`
+- **Hiển thị trên slide:** `Không cần hỏi đáp tự do. Vậy tại sao phải cõng Qwen2.5-3B?`
 - **Lời nói:**
 
   **[Chuyển Slide — Nền tối]**
 
-  Nhưng nếu nhìn kỹ vào bên trong LocateAnything-3B, vấn đề không hề nằm ở con mắt Moon-ViT.
+  Nhưng nếu nhìn kỹ vào bên trong LocateAnything-3B, ta không hề cần nó trò chuyện hay viết văn bản tự do.
 
-  Thứ kéo chậm toàn hệ thống chính là cái miệng Qwen2.5-3B — khi bài toán của bạn không hề cần nói chuyện bằng văn bản.
+  Thứ chiếm tới gần 90% kích thước và độ trễ lại chính là khối LLM Qwen2.5-3B.
 
 ---
 
-### Slide 5 — Motion Graphics Kiến Trúc (~35s)
+### Slide 6 — Motion Graphics: Cắt LLM (~35s)
 - **Bố cục:** Motion Graphics (không tiêu đề, không caption)
 - **Màu sắc:** Trắng mặc định (`Bahnschrift`, `easeInOutExpo`)
-- **Hiển thị trên slide:** Animation 4 bước:
-  - Bước 1: Pipeline gốc `Target Image → Moon-ViT → Qwen2.5-3B LLM`.
-  - Bước 2: Gạch bỏ `Qwen2.5-3B LLM` (đỏ, mờ dần).
-  - Bước 3: Xuất hiện nhánh `Class Input (Mode A Crop / Mode B ID)` nối cùng `Moon-ViT` vào `Vision Decoder (5.17M · O(1))`.
-  - Bước 4: Xuất song song `100 Boxes` trong 1 forward pass, không cần NMS.
 - **Lời nói:**
 
-  **[Anim Bước 1: Hiện pipeline gốc]**
+  **[Anim Bước 1–2: Gạch bỏ Qwen2.5-3B LLM]**
 
-  Thay vì đẩy visual tokens đi qua Qwen2.5-3B và lặp từng block box,
+  Vậy giải pháp rất thẳng thắn: cắt bỏ hoàn toàn Qwen2.5-3B và tokenizer.
 
-  **[Anim Bước 2: Gạch bỏ Qwen2.5-3B]**
+  **[Anim Bước 3–4: Nối Moon-ViT + Class Input → Vision Decoder → 100 Boxes]**
 
-  ta cắt bỏ hoàn toàn bộ giải mã ngôn ngữ và tokenizer.
-
-  **[Anim Bước 3–4: Hiện Class Input + Vision Decoder → 100 Boxes]**
-
-  Ta giữ nguyên Moon-ViT 417 triệu tham số đã được pretrain, ghép thêm đầu vào chỉ định class bằng ảnh mẫu hoặc Class ID, rồi dùng một Transformer Decoder 3 tầng chỉ 5.17 triệu tham số để xuất song song toàn bộ 100 box trong đúng một bước.
+  Ta giữ nguyên con mắt Moon-ViT 417 triệu tham số đã được pretrain trên 785 triệu box, thay phần nhập chữ bằng ảnh mẫu hoặc Class ID, rồi gắn thêm một Vision Decoder chỉ 5.17 triệu tham số để dự đoán song song 100 box trong đúng 1 bước O(1).
 
 ---
 
-### Slide 6 — Chốt Giải Pháp (~15s)
+### Slide 7 — Chốt giải pháp (~15s)
 - **Bố cục:** Câu khẳng định
 - **Màu sắc:** Xanh lá
-- **Hiển thị trên slide:**
-  - *Câu khẳng định:* `Cắt 3.1 tỷ tham số LLM. Giữ lại Moon-ViT. Detect song song O(1).`
+- **Hiển thị trên slide:** `Cắt bỏ phần LLM. Giữ nguyên con mắt Moon-ViT. Detect song song 1 bước O(1).`
 - **Lời nói:**
 
   **[Chuyển Slide — Nền xanh]**
 
-  Giữ phần thị giác đắt giá nhất, vứt phần ngôn ngữ dư thừa nhất — tổng kích thước mô hình giảm 88%, chỉ còn 422 triệu tham số.
+  Giữ lại đúng bộ não thị giác đắt giá nhất, cắt sạch phần ngôn ngữ dư thừa — tổng kích thước tụt xuống còn 422 triệu tham số.
 
 ---
 
-### Slide 7 — Benchmark RTX 3090 (~30s)
+### Slide 8 — Benchmark RTX 3090 (~25s)
 - **Bố cục:** Tiêu đề + 2 Biểu đồ
 - **Màu sắc:** Trắng mặc định
 - **Hiển thị trên slide:**
-  - **Tiêu đề:** `**Trên RTX 3090: VRAM giảm 9.7×, tốc độ tăng 10–15×**`
+  - **Tiêu đề:** `**Kết quả cắt LLM trên RTX 3090: VRAM giảm 9.7×, nhanh hơn 10–15×**`
   - **Visual & Caption:**
-    1. `[Hình 1: Biểu đồ Latency ms]` — *Caption:* `Nhanh hơn bản gốc 10–15 lần`
-    2. `[Hình 2: Biểu đồ Peak VRAM MB]` — *Caption:* `Dưới 1 GB VRAM cho 422M tham số`
+    1. `[Hình 1: Biểu đồ Latency]` — *Caption:* `Nhanh hơn bản gốc 10–15 lần`
+    2. `[Hình 2: Biểu đồ Peak VRAM]` — *Caption:* `Dưới 1 GB VRAM thay vì gần 10 GB`
 - **Lời nói:**
 
   **[Chỉ Hình 1: Biểu đồ Latency]**
 
-  Kết quả đo thực tế trên RTX 3090 cho thấy độ trễ rơi thẳng từ 984 mili-giây xuống còn 66.5 mili-giây ở cấu hình 532px — tức khoảng 15 FPS, nhanh gấp 10 đến 15 lần bản gốc.
+  Kết quả đo thực tế trên RTX 3090: độ trễ giảm từ 984 mili-giây xuống còn 66.5 mili-giây ở cấu hình 532px.
 
   **[Click — Chỉ Hình 2: Biểu đồ VRAM]**
 
-  Và lượng VRAM đỉnh tụt từ 9.7 GB xuống dưới 1 GB, nhẹ hơn gần 10 lần.
+  Và VRAM đỉnh tụt từ 9.7 GB xuống dưới 1 GB — nhẹ hơn gần 10 lần.
 
 ---
 
-### Slide 8 — Đảo Ngược Sang Benchmark Kaggle VOC 2007 (~15s)
-- **Bố cục:** Câu khẳng định
-- **Màu sắc:** Nền tối
-- **Hiển thị trên slide:**
-  - *Câu khẳng định:* `Nhanh chưa đủ. Độ chính xác thế nào trên tập độc lập ngoài COCO?`
-- **Lời nói:**
-
-  **[Chuyển Slide — Nền tối]**
-
-  Thế nhưng nhanh thôi chưa đủ — điều ai cũng hỏi tiếp theo là độ chính xác.
-
-  Vì vậy chúng ta đưa toàn bộ các mô hình lên Kaggle Tesla T4, thi đấu trực diện trên một tập độc lập ngoài COCO là PASCAL VOC 2007 — và kiểm chứng luôn xem Moon-ViT của LocateAnything có thực sự hơn MoonViT gốc hay không.
-
----
-
-### Slide 9 — Bảng Kết Quả PASCAL VOC 2007 (~30s)
+### Slide 9 — Benchmark độc lập PASCAL VOC 2007 (~30s)
 - **Bố cục:** Tiêu đề + Bảng số liệu
 - **Màu sắc:** Trắng mặc định
-- **Hiển thị trên slide:**
-  - **Tiêu đề:** `**PASCAL VOC 2007 (Kaggle T4)**`
-  - **Bảng đối chiếu:** YOLOv8n/s, YOLO26n/s, LocateAnything-3B, LA-Vision (LA MoonViT), LA-Vision (Normal MoonViT-SO-400M). *(Cập nhật số liệu ngay khi Kaggle job hoàn tất.)*
+- **Hiển thị trên slide:** `**Kiểm chứng chéo trên PASCAL VOC 2007 (Kaggle T4)**` *(cập nhật từ Kaggle output)*.
 
 ---
 
-### Slide 10 — Kết Luận (~20s)
+### Slide 10 — Kết luận (~15s)
 - **Bố cục:** Câu khẳng định
 - **Màu sắc:** Xanh lá
-- **Hiển thị trên slide:**
-  - *Câu khẳng định:* `YOLO thắng tốc độ & thiết bị biên. LocateAnything-Vision thắng linh hoạt — nhẹ hơn bản gốc gần 10 lần.`
+- **Hiển thị trên slide:** `Muốn nhẹ & biên nhỏ → YOLO. Muốn mắt tinh của LocateAnything mà không cõng LLM → LocateAnything-Vision.`
 - **Lời nói:**
 
   **[Chuyển Slide — Nền xanh]**
 
-  Tóm lại, nếu cần tối đa FPS trên thiết bị biên với tập class cố định, YOLO vẫn là tiêu chuẩn vàng.
-
-  Nhưng nếu chạy trên GPU và cần tận dụng biểu diễn của Moon-ViT hoặc lọc class bằng ảnh mẫu không cần text, LocateAnything-Vision giúp bạn giữ lại tinh hoa thị giác mà nhẹ hơn gần 10 lần.
+  Cần tối đa tốc độ trên thiết bị biên hãy chọn YOLO — còn muốn tận dụng đôi mắt của LocateAnything với mức VRAM dưới 1 GB, hãy cắt LLM sang LocateAnything-Vision.
 
 ---
 
 ## 4 CÂU HỎI CHO KHÁN GIẢ
-1. Vì sao `Qwen2.5-3B` lại là nút thắt cổ chai khi áp dụng LocateAnything-3B cho bài toán detect một vài class cố định?
-2. Trong Mode A (Visual Exemplar), mẹo nào giúp tốc độ suy luận ngang bằng Mode B mà không phải chạy lại backbone cho ảnh mẫu ở mỗi frame?
-3. Với `416.87M` tham số ở backbone Moon-ViT, tại sao LocateAnything-Vision vẫn chậm hơn YOLOv8/YOLO26 ở độ phân giải 640px, và cần bổ sung gì nếu muốn bắt vật thể siêu nhỏ?
-4. Nếu bạn triển khai hệ thống kiểm tra lỗi linh kiện mới trên dây chuyền có GPU server nhưng không muốn gán nhãn lại hàng nghìn ảnh để train YOLO từ đầu, bạn sẽ chọn Mode A, Mode B, hay LocateAnything-3B?
+1. Vì sao YOLO nhanh ~30ms nhưng vẫn cần đến những mô hình như LocateAnything trong các bài toán thực tế?
+2. Khi cắt bỏ `Qwen2.5-3B` khỏi LocateAnything-3B, hai thành phần nào được dùng để thay thế việc hiểu prompt văn bản và giải mã bounding box?
+3. Trên RTX 3090, việc cắt LLM giúp giảm bao nhiêu lần VRAM và tốc độ cải thiện ra sao so với LocateAnything-3B gốc?
+4. Giữa MoonViT lấy từ LocateAnything-3B và MoonViT-SO-400M gốc, bạn kỳ vọng bản nào hội tụ tốt hơn khi chỉ train nhẹ phần Detection Head?
