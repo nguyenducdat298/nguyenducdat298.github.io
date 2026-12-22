@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VI Sensitive Text Classifier — Dataset Visualizer</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --vingroup: #3b82f6;
+      --vingroup-bg: rgba(59, 130, 246, 0.22);
+      --politics: #a855f7;
+      --politics-bg: rgba(168, 85, 247, 0.22);
+      --moral_custom: #f59e0b;
+      --moral_custom-bg: rgba(245, 158, 11, 0.22);
+      --profanity: #ef4444;
+      --profanity-bg: rgba(239, 68, 68, 0.22);
+      --address: #10b981;
+      --address-bg: rgba(16, 185, 129, 0.22);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1380px; margin: 0 auto; padding: 20px 24px 48px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    header h1 { margin: 0; font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+    .status-pill {
+      display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.76rem;
+      font-weight: 600; background: var(--surface-2); color: var(--accent); border: 1px solid var(--border);
+      margin-left: 8px; vertical-align: middle;
+    }
+    .tabs {
+      display: flex; gap: 8px; background: var(--surface); padding: 4px;
+      border-radius: 10px; border: 1px solid var(--border);
+    }
+    .tab-btn {
+      border: 0; background: transparent; color: var(--muted); padding: 8px 16px;
+      border-radius: 7px; cursor: pointer; font-weight: 600; font-size: 0.88rem;
+    }
+    .tab-btn.active { background: var(--accent); color: #082f49; }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; }
+    .kpi .label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi .value { font-size: 1.65rem; font-weight: 700; margin-top: 6px; }
+    .kpi .sub { color: var(--muted); font-size: 0.78rem; margin-top: 4px; }
+    .charts-grid { display: grid; grid-template-columns: 1fr 1.2fr 1.2fr; gap: 16px; margin-bottom: 20px; }
+    @media (max-width: 1080px) { .charts-grid { grid-template-columns: 1fr; } }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; }
+    .card h2 {
+      margin: 0 0 12px; font-size: 0.95rem; font-weight: 600;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .card h2 span { color: var(--muted); font-size: 0.78rem; font-weight: 400; }
+    .bar-row {
+      display: grid; grid-template-columns: 118px 1fr 62px; align-items: center; gap: 10px;
+      margin-bottom: 10px; cursor: pointer; padding: 3px 4px; border-radius: 6px;
+    }
+    .bar-row:hover { background: var(--surface-2); }
+    .bar-name { font-size: 0.84rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-track { height: 12px; background: var(--bg); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .bar-count { font-size: 0.82rem; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+    .hist-wrap { display: flex; align-items: flex-end; gap: 3px; height: 160px; padding-top: 8px; }
+    .hist-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+    .hist-bar { width: 100%; background: linear-gradient(180deg, #38bdf8, #0284c7); border-radius: 4px 4px 0 0; min-height: 2px; }
+    .hist-axis { display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--muted); margin-top: 6px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .toolbar-left, .toolbar-right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input[type="search"], select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; font-size: 0.88rem; outline: none;
+    }
+    input[type="search"] { width: 270px; max-width: 100%; }
+    .pill {
+      border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+      padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .pill.active { color: #fff; border-color: transparent; }
+    .pill[data-label="all"].active { background: var(--accent); color: #082f49; }
+    .pill[data-label="vingroup"].active, .pill[data-kw="vingroup"].active { background: var(--vingroup); }
+    .pill[data-label="politics"].active, .pill[data-kw="politics"].active { background: var(--politics); }
+    .pill[data-label="moral_custom"].active, .pill[data-kw="moral_custom"].active { background: var(--moral_custom); color: #1f2937; }
+    .pill[data-label="profanity"].active, .pill[data-kw="profanity"].active { background: var(--profanity); }
+    .btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th {
+      background: var(--surface-2); color: var(--muted); font-size: 0.76rem;
+      text-transform: uppercase; letter-spacing: 0.05em; position: sticky; top: 0;
+    }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: rgba(56, 189, 248, 0.07); }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+    .badge-vingroup { background: var(--vingroup-bg); color: #93c5fd; }
+    .badge-politics { background: var(--politics-bg); color: #d8b4fe; }
+    .badge-moral_custom { background: var(--moral_custom-bg); color: #fcd34d; }
+    .badge-profanity { background: var(--profanity-bg); color: #fca5a5; }
+    .ner-mark { padding: 1px 6px; border-radius: 5px; font-weight: 600; border-bottom: 2px solid transparent; }
+    .ner-VINGROUP { background: var(--vingroup-bg); color: #bfdbfe; border-bottom-color: var(--vingroup); }
+    .ner-POLITICS { background: var(--politics-bg); color: #e9d5ff; border-bottom-color: var(--politics); }
+    .ner-MORAL_CUSTOM { background: var(--moral_custom-bg); color: #fde68a; border-bottom-color: var(--moral_custom); }
+    .ner-PROFANITY { background: var(--profanity-bg); color: #fecaca; border-bottom-color: var(--profanity); }
+    .ner-ADDRESS { background: var(--address-bg); color: #6ee7b7; border-bottom-color: var(--address); }
+    .bio-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .bio-chip {
+      display: inline-flex; flex-direction: column; align-items: center; padding: 2px 6px;
+      border-radius: 5px; background: var(--surface); border: 1px solid var(--border); font-size: 0.78rem;
+    }
+    .bio-chip small { font-size: 0.64rem; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .bio-chip.tagged { border-color: var(--accent); background: rgba(56, 189, 248, 0.14); }
+    .pagination {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-top: 14px; color: var(--muted); font-size: 0.84rem;
+    }
+    .kw-grid { display: flex; flex-wrap: wrap; gap: 7px; max-height: 520px; overflow-y: auto; padding: 4px 0; }
+    .kw-chip {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 5px 10px; border-radius: 7px; font-size: 0.82rem; cursor: pointer;
+    }
+    .kw-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .hidden { display: none !important; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.75);
+      display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 50;
+    }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      max-width: 780px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 20px 22px;
+    }
+    .modal pre {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; overflow-x: auto; font-size: 0.8rem; color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>VI Sensitive Text Classifier — Dataset Visualizer <span id="loadStatus" class="status-pill">Đang tải...</span></h1>
+        <p>Đa keyword • Địa chỉ L1→L7 (skip level) • Ưu tiên class cao nhất • NER &amp; BIO tags (GitHub Pages)</p>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="explorer">Dataset &amp; NER</button>
+        <button class="tab-btn" data-tab="keywords">Keywords Browser</button>
+      </div>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="label">Tổng số câu</div>
+        <div class="value" id="kpiTotal">…</div>
+        <div class="sub" id="kpiCross">Đa class: …</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Tổng keywords</div>
+        <div class="value" id="kpiKeywords">…</div>
+        <div class="sub">4 nhóm nhạy cảm</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Độ dài trung bình</div>
+        <div class="value" id="kpiAvgWords">…</div>
+        <div class="sub" id="kpiRangeWords">min / max từ</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Tổng NER entities</div>
+        <div class="value" id="kpiEntities">…</div>
+        <div class="sub" id="kpiAddr">Địa chỉ L1→L7: …</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Khớp bộ lọc</div>
+        <div class="value" id="kpiFiltered">…</div>
+        <div class="sub" id="kpiLoadedSub">Đã nạp 0 câu</div>
+      </div>
+    </div>
+
+    <section id="tab-explorer">
+      <div class="charts-grid">
+        <div class="card">
+          <h2>Phân bố nhãn (ưu tiên cao nhất) <span>bấm để lọc</span></h2>
+          <div id="labelChart"></div>
+        </div>
+        <div class="card">
+          <h2>Phân bố độ dài câu (số từ) <span>toàn bộ</span></h2>
+          <div id="histChart" class="hist-wrap"></div>
+          <div id="histAxis" class="hist-axis"></div>
+        </div>
+        <div class="card">
+          <h2>Top entities xuất hiện nhiều nhất <span id="topEntLabel">all</span></h2>
+          <div id="topEntChart"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <input type="search" id="searchInput" placeholder="Tìm kiếm câu hoặc entity (vd: vinfast, Cầu Giấy)..." />
+            <div id="labelPills" style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="pill active" data-label="all">All</button>
+              <button class="pill" data-label="vingroup">vingroup</button>
+              <button class="pill" data-label="politics">politics</button>
+              <button class="pill" data-label="moral_custom">moral_custom</button>
+              <button class="pill" data-label="profanity">profanity</button>
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <select id="ecFilterSelect" title="Lọc theo số keyword / địa chỉ / đa class">
+              <option value="all">Tất cả</option>
+              <option value="addr">Có địa chỉ (L1→L7)</option>
+              <option value="no_addr">Chỉ nhạy cảm</option>
+              <option value="cross">Đa class (ưu tiên)</option>
+              <option value="1">1 entity</option>
+              <option value="2">2 entities</option>
+              <option value="3">3+ entities</option>
+            </select>
+            <button class="btn" id="toggleBioBtn">Hiện BIO tags</button>
+            <button class="btn" id="randomBtn">Mẫu ngẫu nhiên</button>
+            <select id="pageSizeSelect">
+              <option value="25">25 / trang</option>
+              <option value="50">50 / trang</option>
+              <option value="100">100 / trang</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:58px;">#</th>
+                <th>Câu (NER Highlighted)</th>
+                <th style="width:128px;">Nhãn câu</th>
+                <th style="width:230px;">Entities</th>
+                <th style="width:68px;">Từ</th>
+              </tr>
+            </thead>
+            <tbody id="datasetBody"></tbody>
+          </table>
+        </div>
+
+        <div class="pagination">
+          <div id="pageInfo">0 – 0 / 0</div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="btn" id="prevPageBtn">← Trước</button>
+            <span id="pageNumLabel">Trang 1</span>
+            <button class="btn" id="nextPageBtn">Sau →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-keywords" class="hidden">
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <input type="search" id="kwSearchInput" placeholder="Lọc keyword..." />
+            <div id="kwLabelPills" style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="pill active" data-kw="vingroup">vingroup</button>
+              <button class="pill" data-kw="politics">politics</button>
+              <button class="pill" data-kw="moral_custom">moral_custom</button>
+              <button class="pill" data-kw="profanity">profanity</button>
+            </div>
+          </div>
+          <div class="toolbar-right" style="color:var(--muted);font-size:0.84rem;">
+            <span id="kwCountLabel">0 keywords</span> — bấm vào 1 keyword để lọc câu tương ứng
+          </div>
+        </div>
+        <div id="kwGrid" class="kw-grid"></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="detailModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 style="margin:0;font-size:1.05rem;">Chi tiết mẫu &amp; NER</h2>
+        <button class="btn" id="closeModalBtn">Đóng</button>
+      </div>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <script>
+    const LABELS = ["vingroup", "politics", "moral_custom", "profanity"];
+    const COLORS = {
+      vingroup: "#3b82f6",
+      politics: "#a855f7",
+      moral_custom: "#f59e0b",
+      profanity: "#ef4444",
+    };
+
+    let allRows = [];
+    let filteredRows = [];
+    let keywordsMap = null;
+    let globalStats = null;
+    let state = {
+      label: "all",
+      ec: "all",
+      search: "",
+      page: 1,
+      pageSize: 25,
+      showBio: false,
+      kwLabel: "vingroup",
+      kwSearch: "",
+    };
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function expandRow(c) {
+      const text = c.t;
+      const entities = (c.e || []).map(([start, end, label, levels]) => {
+        const obj = { start, end, text: text.slice(start, end), label };
+        if (levels) obj.levels = levels;
+        return obj;
+      });
+      return {
+        text,
+        label: c.l,
+        has_address: !!c.a,
+        sensitive_classes: c.s || [],
+        entities,
+        _wc: text.trim().split(/\s+/).length,
+        _lower: text.toLowerCase(),
+      };
+    }
+
+    function computeBio(row) {
+      const tokens = [];
+      const bio_tags = [];
+      const started = new Set();
+      const re = /\S+/g;
+      let m;
+      while ((m = re.exec(row.text)) !== null) {
+        const s = m.index, e = s + m[0].length;
+        tokens.push(m[0]);
+        let hitIdx = -1, hitLbl = "";
+        for (let i = 0; i < row.entities.length; i++) {
+          const ent = row.entities[i];
+          if (e > ent.start && s < ent.end) { hitIdx = i; hitLbl = ent.label; break; }
+        }
+        if (hitIdx >= 0) {
+          if (!started.has(hitIdx)) { bio_tags.push(`B-${hitLbl}`); started.add(hitIdx); }
+          else bio_tags.push(`I-${hitLbl}`);
+        } else bio_tags.push("O");
+      }
+      return { tokens, bio_tags };
+    }
+
+    function renderHighlighted(row) {
+      const text = row.text;
+      const ents = [...row.entities].sort((a, b) => a.start - b.start);
+      if (!ents.length) return escapeHtml(text);
+      let out = "", cursor = 0;
+      for (const e of ents) {
+        if (e.start < cursor) continue;
+        out += escapeHtml(text.slice(cursor, e.start));
+        const lvlTip = e.levels ? ` (${e.levels.join("→")})` : "";
+        const tip = `${e.label}${lvlTip} [${e.start}:${e.end}]`;
+        out += `<mark class="ner-mark ner-${escapeHtml(e.label)}" title="${escapeHtml(tip)}">${escapeHtml(text.slice(e.start, e.end))}</mark>`;
+        cursor = e.end;
+      }
+      out += escapeHtml(text.slice(cursor));
+      return out;
+    }
+
+    function renderBioChips(row) {
+      const { tokens, bio_tags } = computeBio(row);
+      return `<div class="bio-list">` + tokens.map((tok, i) => {
+        const tag = bio_tags[i];
+        return `<span class="${tag !== "O" ? "bio-chip tagged" : "bio-chip"}"><span>${escapeHtml(tok)}</span><small>${escapeHtml(tag)}</small></span>`;
+      }).join("") + `</div>`;
+    }
+
+    function renderStats() {
+      if (!globalStats) return;
+      const st = globalStats;
+      document.getElementById("kpiTotal").textContent = st.total.toLocaleString("vi-VN");
+      document.getElementById("kpiCross").textContent = `Đa class: ${st.cross_count.toLocaleString("vi-VN")} câu`;
+      document.getElementById("kpiKeywords").textContent = st.total_keywords.toLocaleString("vi-VN");
+      document.getElementById("kpiAvgWords").textContent = st.avg_words;
+      document.getElementById("kpiRangeWords").textContent = `min ${st.min_words} / max ${st.max_words} từ`;
+      document.getElementById("kpiEntities").textContent = st.total_entities.toLocaleString("vi-VN");
+      document.getElementById("kpiAddr").textContent = `Có địa chỉ L1→L7: ${st.has_address_count.toLocaleString("vi-VN")}`;
+
+      const maxC = Math.max(1, ...LABELS.map(l => st.label_counts[l] || 0));
+      document.getElementById("labelChart").innerHTML = LABELS.map(l => {
+        const c = st.label_counts[l] || 0;
+        const pct = (c / maxC) * 100;
+        const ring = state.label === l ? `outline:1px solid ${COLORS[l]};` : "";
+        return `
+          <div class="bar-row" style="${ring}" onclick="setLabelFilter('${l}')">
+            <div class="bar-name">${l}</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${COLORS[l]};"></div></div>
+            <div class="bar-count">${c.toLocaleString("vi-VN")}</div>
+          </div>`;
+      }).join("");
+
+      const bins = st.wc_hist || [];
+      if (bins.length) {
+        const maxB = Math.max(1, ...bins.map(b => b[1]));
+        document.getElementById("histChart").innerHTML = bins.map(([w, c]) => {
+          const h = Math.max(2, (c / maxB) * 148);
+          return `<div class="hist-col" title="${w} từ: ${c.toLocaleString("vi-VN")} câu"><div class="hist-bar" style="height:${h}px"></div></div>`;
+        }).join("");
+        document.getElementById("histAxis").innerHTML = `<span>${st.min_words} từ</span><span>${Math.round((st.min_words + st.max_words) / 2)} từ</span><span>${st.max_words} từ</span>`;
+      }
+
+      const top = st.top_entities || [];
+      const maxTop = Math.max(1, ...top.map(t => t[1]));
+      document.getElementById("topEntLabel").textContent = state.label;
+      document.getElementById("topEntChart").innerHTML = top.map(([txt, c]) => {
+        const pct = (c / maxTop) * 100;
+        return `
+          <div class="bar-row" onclick="quickSearch(${JSON.stringify(txt)})">
+            <div class="bar-name" title="${escapeHtml(txt)}">${escapeHtml(txt)}</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:var(--accent);"></div></div>
+            <div class="bar-count">${c}</div>
+          </div>`;
+      }).join("");
+    }
+
+    function applyFilters(resetPage = true) {
+      const q = state.search.trim().toLowerCase();
+      filteredRows = allRows.filter(r => {
+        if (state.label !== "all" && r.label !== state.label) return false;
+        const ecnt = r.entities.length;
+        if (state.ec === "addr" && !r.has_address) return false;
+        if (state.ec === "no_addr" && r.has_address) return false;
+        if (state.ec === "1" && ecnt !== 1) return false;
+        if (state.ec === "2" && ecnt !== 2) return false;
+        if (state.ec === "3" && ecnt < 3) return false;
+        if (state.ec === "cross" && r.sensitive_classes.length < 2) return false;
+        if (q && !r._lower.includes(q)) return false;
+        return true;
+      });
+      if (resetPage) state.page = 1;
+      document.getElementById("kpiFiltered").textContent = filteredRows.length.toLocaleString("vi-VN");
+      document.getElementById("kpiLoadedSub").textContent = `Đã nạp ${allRows.length.toLocaleString("vi-VN")} câu`;
+      renderTable();
+    }
+
+    function renderTable() {
+      const total = filteredRows.length;
+      const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+      if (state.page > totalPages) state.page = totalPages;
+      const startIdx = (state.page - 1) * state.pageSize;
+      const slice = filteredRows.slice(startIdx, startIdx + state.pageSize);
+
+      document.getElementById("datasetBody").innerHTML = slice.map((r, idx) => {
+        const entsHtml = r.entities.map(e => {
+          const lv = e.levels ? ` <small style="opacity:0.75">(${e.levels.join("→")})</small>` : "";
+          return `<div style="margin-bottom:3px;"><span class="ner-mark ner-${escapeHtml(e.label)}" style="font-size:0.78rem;">${escapeHtml(e.text)}${lv}</span></div>`;
+        }).join("");
+        return `
+          <tr onclick="openModal(${startIdx + idx})">
+            <td style="color:var(--muted);font-variant-numeric:tabular-nums;">${startIdx + idx + 1}</td>
+            <td>
+              <div>${renderHighlighted(r)}</div>
+              ${state.showBio ? renderBioChips(r) : ""}
+            </td>
+            <td><span class="badge badge-${escapeHtml(r.label)}">${escapeHtml(r.label)}</span></td>
+            <td>${entsHtml}</td>
+            <td style="color:var(--muted);font-variant-numeric:tabular-nums;">${r._wc}</td>
+          </tr>`;
+      }).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:26px;">Không tìm thấy câu phù hợp.</td></tr>`;
+
+      const endIdx = Math.min(total, startIdx + slice.length);
+      document.getElementById("pageInfo").textContent = total ? `${(startIdx + 1).toLocaleString("vi-VN")} – ${endIdx.toLocaleString("vi-VN")} / ${total.toLocaleString("vi-VN")}` : "0 / 0";
+      document.getElementById("pageNumLabel").textContent = `Trang ${state.page} / ${totalPages}`;
+      document.getElementById("prevPageBtn").disabled = state.page <= 1;
+      document.getElementById("nextPageBtn").disabled = state.page >= totalPages;
+    }
+
+    async function loadKeywords() {
+      if (!keywordsMap) {
+        const res = await fetch("./data/keywords.json");
+        keywordsMap = await res.json();
+      }
+      const list = keywordsMap[state.kwLabel] || [];
+      const q = state.kwSearch.trim().toLowerCase();
+      const shown = q ? list.filter(k => k.toLowerCase().includes(q)) : list;
+      document.getElementById("kwCountLabel").textContent = `${shown.length.toLocaleString("vi-VN")} / ${list.length.toLocaleString("vi-VN")} keywords`;
+      document.getElementById("kwGrid").innerHTML = shown.slice(0, 600).map(k =>
+        `<span class="kw-chip" onclick="jumpToKeyword(${JSON.stringify(k)})">${escapeHtml(k)}</span>`
+      ).join("") + (shown.length > 600 ? `<div style="width:100%;color:var(--muted);font-size:0.82rem;padding-top:8px;">Hiển thị 600 keyword đầu tiên — dùng ô tìm kiếm để lọc sâu hơn.</div>` : "");
+    }
+
+    window.openModal = function(filteredIdx) {
+      const r = filteredRows[filteredIdx];
+      if (!r) return;
+      const { tokens, bio_tags } = computeBio(r);
+      const clean = { text: r.text, label: r.label, has_address: r.has_address, entities: r.entities, tokens, bio_tags };
+      document.getElementById("modalContent").innerHTML = `
+        <div style="margin-bottom:10px;">
+          <span class="badge badge-${escapeHtml(r.label)}">${escapeHtml(r.label)}</span>
+          <span style="color:var(--muted);font-size:0.82rem;margin-left:8px;">${r._wc} từ • ${r.entities.length} entities</span>
+        </div>
+        <div style="font-size:1.05rem;margin-bottom:12px;">${renderHighlighted(r)}</div>
+        <div style="font-size:0.82rem;color:var(--muted);margin-bottom:6px;">BIO Token Alignment:</div>
+        ${renderBioChips(r)}
+        <div style="font-size:0.82rem;color:var(--muted);margin:14px 0 6px;">Standard NER JSON:</div>
+        <pre>${escapeHtml(JSON.stringify(clean, null, 2))}</pre>
+      `;
+      document.getElementById("detailModal").classList.remove("hidden");
+    };
+
+    window.setLabelFilter = function(label) {
+      state.label = state.label === label ? "all" : label;
+      document.querySelectorAll("#labelPills .pill").forEach(btn => btn.classList.toggle("active", btn.dataset.label === state.label));
+      renderStats();
+      applyFilters(true);
+    };
+
+    window.quickSearch = function(text) {
+      state.search = text;
+      document.getElementById("searchInput").value = text;
+      applyFilters(true);
+    };
+
+    window.jumpToKeyword = function(kw) {
+      document.querySelector('.tab-btn[data-tab="explorer"]').click();
+      state.label = "all";
+      state.search = kw;
+      document.getElementById("searchInput").value = kw;
+      document.querySelectorAll("#labelPills .pill").forEach(btn => btn.classList.toggle("active", btn.dataset.label === "all"));
+      applyFilters(true);
+    };
+
+    async function init() {
+      const statusEl = document.getElementById("loadStatus");
+      globalStats = await (await fetch("./data/stats.json")).json();
+      renderStats();
+
+      // Load chunk 0 immediately for instant UI (< 0.3s)
+      const c0 = await (await fetch("./data/chunks/chunk_0.json")).json();
+      allRows = c0.map(expandRow);
+      applyFilters(true);
+      statusEl.textContent = `Đang tải nền ${allRows.length.toLocaleString("vi-VN")}/${globalStats.total.toLocaleString("vi-VN")}...`;
+
+      // Stream remaining chunks silently in the background
+      for (let i = 1; i < globalStats.num_chunks; i++) {
+        const res = await fetch(`./data/chunks/chunk_${i}.json`);
+        if (res.ok) {
+          const part = await res.json();
+          for (const item of part) allRows.push(expandRow(item));
+          applyFilters(false);
+          statusEl.textContent = `Đang tải nền ${allRows.length.toLocaleString("vi-VN")}/${globalStats.total.toLocaleString("vi-VN")}...`;
+        }
+      }
+      statusEl.textContent = `Sẵn sàng (${allRows.length.toLocaleString("vi-VN")} câu)`;
+      statusEl.style.color = "#6ee7b7";
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        document.getElementById("tab-explorer").classList.toggle("hidden", tab !== "explorer");
+        document.getElementById("tab-keywords").classList.toggle("hidden", tab !== "keywords");
+        if (tab === "keywords") loadKeywords();
+      });
+    });
+
+    document.querySelectorAll("#labelPills .pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.label = btn.dataset.label;
+        document.querySelectorAll("#labelPills .pill").forEach(b => b.classList.toggle("active", b === btn));
+        renderStats();
+        applyFilters(true);
+      });
+    });
+
+    document.querySelectorAll("#kwLabelPills .pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.kwLabel = btn.dataset.kw;
+        document.querySelectorAll("#kwLabelPills .pill").forEach(b => b.classList.toggle("active", b === btn));
+        loadKeywords();
+      });
+    });
+
+    let sTimer;
+    document.getElementById("searchInput").addEventListener("input", e => {
+      clearTimeout(sTimer);
+      sTimer = setTimeout(() => { state.search = e.target.value; applyFilters(true); }, 150);
+    });
+    document.getElementById("kwSearchInput").addEventListener("input", e => {
+      state.kwSearch = e.target.value;
+      loadKeywords();
+    });
+    document.getElementById("ecFilterSelect").addEventListener("change", e => {
+      state.ec = e.target.value;
+      applyFilters(true);
+    });
+    document.getElementById("toggleBioBtn").addEventListener("click", e => {
+      state.showBio = !state.showBio;
+      e.target.textContent = state.showBio ? "Ẩn BIO tags" : "Hiện BIO tags";
+      renderTable();
+    });
+    document.getElementById("randomBtn").addEventListener("click", () => {
+      if (!filteredRows.length) return;
+      openModal(Math.floor(Math.random() * filteredRows.length));
+    });
+    document.getElementById("pageSizeSelect").addEventListener("change", e => {
+      state.pageSize = Number(e.target.value);
+      applyFilters(true);
+    });
+    document.getElementById("prevPageBtn").addEventListener("click", () => {
+      if (state.page > 1) { state.page--; renderTable(); }
+    });
+    document.getElementById("nextPageBtn").addEventListener("click", () => {
+      state.page++; renderTable();
+    });
+    document.getElementById("closeModalBtn").addEventListener("click", () => {
+      document.getElementById("detailModal").classList.add("hidden");
+    });
+    document.getElementById("detailModal").addEventListener("click", e => {
+      if (e.target.id === "detailModal") document.getElementById("detailModal").classList.add("hidden");
+    });
+
+    init();
+  </script>
+</body>
+</html>
