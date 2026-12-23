@@ -156,6 +156,11 @@
       background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
       padding: 12px; overflow-x: auto; font-size: 0.8rem; color: #cbd5e1;
     }
+    .badge-old { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+    .badge-new { background: var(--address-bg); color: #6ee7b7; }
+    .addr-table { margin-bottom: 14px; }
+    .addr-table td { padding: 6px 10px; }
+    .addr-table td:first-child { color: var(--muted); width: 220px; }
   </style>
 </head>
 <body>
@@ -238,6 +243,11 @@
               <option value="2">2 entities</option>
               <option value="3">3+ entities</option>
             </select>
+            <select id="avFilterSelect" title="Lọc theo địa giới hành chính">
+              <option value="all">Địa giới: tất cả</option>
+              <option value="old">Địa giới cũ (tỉnh → quận/huyện → phường/xã)</option>
+              <option value="new">Địa giới mới (tỉnh → phường/xã)</option>
+            </select>
             <button class="btn" id="toggleBioBtn">Hiện BIO tags</button>
             <button class="btn" id="randomBtn">Mẫu ngẫu nhiên</button>
             <select id="pageSizeSelect">
@@ -314,6 +324,18 @@
       profanity: "#ef4444",
     };
 
+    const VERSION_NAMES = { old: "Địa giới cũ", new: "Địa giới mới" };
+    const LEVEL_NAMES = {
+      L1: "Tỉnh / thành phố",
+      L2: "Quận / huyện",
+      L3: "Phường / xã",
+      L4: "Đường / phố",
+      L5: "Ngõ / hẻm / khu phố",
+      L6: "Số nhà",
+      L7: "Địa điểm (POI)",
+    };
+
+    const DATA_VERSION = "20261223";
     let allRows = [];
     let filteredRows = [];
     let keywordsMap = null;
@@ -321,6 +343,7 @@
     let state = {
       label: "all",
       ec: "all",
+      av: "all",
       search: "",
       page: 1,
       pageSize: 25,
@@ -348,6 +371,7 @@
         text,
         label: c.l,
         has_address: !!c.a,
+        address_version: c.v || null,
         sensitive_classes: c.s || [],
         entities,
         _wc: text.trim().split(/\s+/).length,
@@ -402,6 +426,22 @@
       }).join("") + `</div>`;
     }
 
+    function renderVersionBadge(row) {
+      const name = VERSION_NAMES[row.address_version];
+      return name ? `<span class="badge badge-${row.address_version}">${name}</span>` : "";
+    }
+
+    // Bảng các cấp địa chỉ, luôn xếp từ tỉnh xuống POI bất kể thứ tự viết trong câu.
+    function renderAddressLevels(row) {
+      const e = (row.entities || []).find(x => x.label === "ADDRESS");
+      if (!e || !e.levels) return "";
+      const parts = e.text.split(/, | - /);
+      const cells = e.levels.map((l, i) => [l, parts[i]]).sort((a, b) => a[0].localeCompare(b[0]));
+      return `<div style="font-size:0.82rem;color:var(--muted);margin-bottom:6px;">Các cấp địa chỉ ${renderVersionBadge(row)}</div>
+        <table class="addr-table"><tbody>${cells.map(([l, v]) =>
+          `<tr><td>${escapeHtml(l)} · ${escapeHtml(LEVEL_NAMES[l] || "")}</td><td>${escapeHtml(v)}</td></tr>`).join("")}</tbody></table>`;
+    }
+
     function renderStats() {
       if (!globalStats) return;
       const st = globalStats;
@@ -411,7 +451,7 @@
       document.getElementById("kpiAvgWords").textContent = st.avg_words;
       document.getElementById("kpiRangeWords").textContent = `min ${st.min_words} / max ${st.max_words} từ`;
       document.getElementById("kpiEntities").textContent = st.total_entities.toLocaleString("vi-VN");
-      document.getElementById("kpiAddr").textContent = `Có địa chỉ L1→L7: ${st.has_address_count.toLocaleString("vi-VN")}`;
+      document.getElementById("kpiAddr").textContent = `Có địa chỉ: ${st.has_address_count.toLocaleString("vi-VN")} (cũ ${st.address_versions.old.toLocaleString("vi-VN")} • mới ${st.address_versions.new.toLocaleString("vi-VN")})`;
 
       const maxC = Math.max(1, ...LABELS.map(l => st.label_counts[l] || 0));
       document.getElementById("labelChart").innerHTML = LABELS.map(l => {
@@ -442,7 +482,7 @@
       document.getElementById("topEntChart").innerHTML = top.map(([txt, c]) => {
         const pct = (c / maxTop) * 100;
         return `
-          <div class="bar-row" onclick="quickSearch(${JSON.stringify(txt)})">
+          <div class="bar-row" onclick="quickSearch(${escapeHtml(JSON.stringify(txt))})">
             <div class="bar-name" title="${escapeHtml(txt)}">${escapeHtml(txt)}</div>
             <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:var(--accent);"></div></div>
             <div class="bar-count">${c}</div>
@@ -454,6 +494,7 @@
       const q = state.search.trim().toLowerCase();
       filteredRows = allRows.filter(r => {
         if (state.label !== "all" && r.label !== state.label) return false;
+        if (state.av !== "all" && r.address_version !== state.av) return false;
         const ecnt = r.entities.length;
         if (state.ec === "addr" && !r.has_address) return false;
         if (state.ec === "no_addr" && r.has_address) return false;
@@ -490,7 +531,7 @@
               ${state.showBio ? renderBioChips(r) : ""}
             </td>
             <td><span class="badge badge-${escapeHtml(r.label)}">${escapeHtml(r.label)}</span></td>
-            <td>${entsHtml}</td>
+            <td>${entsHtml}${renderVersionBadge(r)}</td>
             <td style="color:var(--muted);font-variant-numeric:tabular-nums;">${r._wc}</td>
           </tr>`;
       }).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:26px;">Không tìm thấy câu phù hợp.</td></tr>`;
@@ -504,7 +545,7 @@
 
     async function loadKeywords() {
       if (!keywordsMap) {
-        const res = await fetch("./data/keywords.json");
+        const res = await fetch("./data/keywords.json?v=" + DATA_VERSION);
         keywordsMap = await res.json();
       }
       const list = keywordsMap[state.kwLabel] || [];
@@ -512,7 +553,7 @@
       const shown = q ? list.filter(k => k.toLowerCase().includes(q)) : list;
       document.getElementById("kwCountLabel").textContent = `${shown.length.toLocaleString("vi-VN")} / ${list.length.toLocaleString("vi-VN")} keywords`;
       document.getElementById("kwGrid").innerHTML = shown.slice(0, 600).map(k =>
-        `<span class="kw-chip" onclick="jumpToKeyword(${JSON.stringify(k)})">${escapeHtml(k)}</span>`
+        `<span class="kw-chip" onclick="jumpToKeyword(${escapeHtml(JSON.stringify(k))})">${escapeHtml(k)}</span>`
       ).join("") + (shown.length > 600 ? `<div style="width:100%;color:var(--muted);font-size:0.82rem;padding-top:8px;">Hiển thị 600 keyword đầu tiên — dùng ô tìm kiếm để lọc sâu hơn.</div>` : "");
     }
 
@@ -520,13 +561,14 @@
       const r = filteredRows[filteredIdx];
       if (!r) return;
       const { tokens, bio_tags } = computeBio(r);
-      const clean = { text: r.text, label: r.label, has_address: r.has_address, entities: r.entities, tokens, bio_tags };
+      const clean = { text: r.text, label: r.label, has_address: r.has_address, address_version: r.address_version, entities: r.entities, tokens, bio_tags };
       document.getElementById("modalContent").innerHTML = `
         <div style="margin-bottom:10px;">
           <span class="badge badge-${escapeHtml(r.label)}">${escapeHtml(r.label)}</span>
           <span style="color:var(--muted);font-size:0.82rem;margin-left:8px;">${r._wc} từ • ${r.entities.length} entities</span>
         </div>
         <div style="font-size:1.05rem;margin-bottom:12px;">${renderHighlighted(r)}</div>
+        ${renderAddressLevels(r)}
         <div style="font-size:0.82rem;color:var(--muted);margin-bottom:6px;">BIO Token Alignment:</div>
         ${renderBioChips(r)}
         <div style="font-size:0.82rem;color:var(--muted);margin:14px 0 6px;">Standard NER JSON:</div>
@@ -559,18 +601,18 @@
 
     async function init() {
       const statusEl = document.getElementById("loadStatus");
-      globalStats = await (await fetch("./data/stats.json")).json();
+      globalStats = await (await fetch("./data/stats.json?v=" + DATA_VERSION)).json();
       renderStats();
 
       // Load chunk 0 immediately for instant UI (< 0.3s)
-      const c0 = await (await fetch("./data/chunks/chunk_0.json")).json();
+      const c0 = await (await fetch("./data/chunks/chunk_0.json?v=" + DATA_VERSION)).json();
       allRows = c0.map(expandRow);
       applyFilters(true);
       statusEl.textContent = `Đang tải nền ${allRows.length.toLocaleString("vi-VN")}/${globalStats.total.toLocaleString("vi-VN")}...`;
 
       // Stream remaining chunks silently in the background
       for (let i = 1; i < globalStats.num_chunks; i++) {
-        const res = await fetch(`./data/chunks/chunk_${i}.json`);
+        const res = await fetch(`./data/chunks/chunk_${i}.json?v=${DATA_VERSION}`);
         if (res.ok) {
           const part = await res.json();
           for (const item of part) allRows.push(expandRow(item));
@@ -621,6 +663,10 @@
     });
     document.getElementById("ecFilterSelect").addEventListener("change", e => {
       state.ec = e.target.value;
+      applyFilters(true);
+    });
+    document.getElementById("avFilterSelect").addEventListener("change", e => {
+      state.av = e.target.value;
       applyFilters(true);
     });
     document.getElementById("toggleBioBtn").addEventListener("click", e => {
