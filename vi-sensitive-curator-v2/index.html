@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Báo cáo Dataset v2 — Vietnamese Sensitive Keyword Curator</title>
+<style>
+  :root {
+    --bg:#0f172a; --surface:#1e293b; --surface2:#273549; --border:#334155;
+    --text:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8;
+    --mc:#f59e0b; --mc-bg:rgba(245,158,11,.18);
+    --pr:#ef4444; --pr-bg:rgba(239,68,68,.18);
+    --hn:#10b981; --hn-bg:rgba(16,185,129,.2);
+    --mk:#a78bfa; --mk-bg:rgba(167,139,250,.18);
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.45; }
+  .wrap { max-width:1440px; margin:0 auto; padding:18px 20px 56px; }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; border-bottom:1px solid var(--border); padding-bottom:14px; margin-bottom:16px; }
+  header h1 { margin:0; font-size:1.35rem; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .pill-ro { font-size:0.72rem; font-weight:700; padding:2px 9px; border-radius:999px; background:rgba(56,189,248,.16); color:var(--accent); border:1px solid rgba(56,189,248,.4); }
+  header p { margin:4px 0 0; color:var(--muted); font-size:0.86rem; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
+  .kpi { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 14px; }
+  .kpi .lbl { color:var(--muted); font-size:0.72rem; text-transform:uppercase; letter-spacing:.04em; }
+  .kpi .val { font-size:1.4rem; font-weight:700; margin-top:2px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:14px; }
+  .card h2 { margin:0 0 10px; font-size:0.95rem; color:#e2e8f0; }
+  .batch-table { width:100%; border-collapse:collapse; font-size:0.84rem; }
+  .batch-table th, .batch-table td { padding:7px 10px; border-bottom:1px solid var(--border); text-align:left; }
+  .batch-table th { color:var(--muted); font-size:0.72rem; text-transform:uppercase; letter-spacing:.04em; }
+  .batch-table tr.b-row { cursor:pointer; }
+  .batch-table tr.b-row:hover { background:rgba(56,189,248,.08); }
+  .bar-bg { width:110px; height:7px; border-radius:999px; background:var(--bg); overflow:hidden; display:inline-block; vertical-align:middle; margin-right:6px; }
+  .bar-fill { height:100%; background:linear-gradient(90deg,#8b5cf6,#38bdf8); border-radius:999px; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .tl, .tr { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  input[type=search], select {
+    background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:8px;
+    padding:7px 10px; font-size:0.86rem; outline:none; font-family:inherit;
+  }
+  input[type=search] { width:260px; max-width:100%; }
+  input:focus, select:focus { border-color:var(--accent); }
+  .btn {
+    background:var(--surface2); color:var(--text); border:1px solid var(--border);
+    padding:7px 12px; border-radius:8px; font-size:0.82rem; font-weight:600; cursor:pointer;
+  }
+  .btn:hover:not(:disabled) { border-color:var(--accent); }
+  .btn-primary { background:var(--accent); color:#082f49; border-color:transparent; }
+  .btn-sm { padding:4px 9px; font-size:0.76rem; border-radius:6px; }
+  .btn:disabled { opacity:.45; cursor:not-allowed; }
+  .table-wrap { overflow-x:auto; border:1px solid var(--border); border-radius:10px; background:var(--bg); }
+  table.data { width:100%; border-collapse:collapse; font-size:0.85rem; }
+  table.data th, table.data td { padding:9px 10px; border-bottom:1px solid var(--border); text-align:left; vertical-align:middle; }
+  table.data th { background:var(--surface2); color:var(--muted); font-size:0.73rem; text-transform:uppercase; letter-spacing:.04em; position:sticky; top:0; }
+  table.data tbody tr:hover { background:rgba(56,189,248,.05); }
+  table.data tbody tr.is-marked { background:rgba(167,139,250,.07); }
+  table.data tbody tr.is-del { opacity:.65; }
+  table.data tbody tr.is-del .kw-txt { text-decoration:line-through; color:#fca5a5; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:0.73rem; font-weight:700; white-space:nowrap; }
+  .b-mc { background:var(--mc-bg); color:#fcd34d; }
+  .b-pr { background:var(--pr-bg); color:#fca5a5; }
+  .b-hn { background:var(--hn-bg); color:#6ee7b7; border:1px solid rgba(16,185,129,.45); }
+  .b-neg { background:rgba(239,68,68,.16); color:#fecaca; border:1px solid rgba(239,68,68,.35); }
+  .b-batch { background:var(--surface2); color:#cbd5e1; font-weight:600; }
+  .b-mk { background:var(--mk-bg); color:#c4b5fd; }
+  .b-del { background:rgba(239,68,68,.15); color:#fca5a5; }
+  .ex-btn { cursor:pointer; }
+  .pagination { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-top:12px; color:var(--muted); font-size:0.84rem; }
+  .hidden { display:none !important; }
+  .modal-bg { position:fixed; inset:0; background:rgba(2,6,23,.78); display:flex; align-items:center; justify-content:center; padding:16px; z-index:50; }
+  .modal { background:var(--surface); border:1px solid var(--border); border-radius:12px; max-width:780px; width:100%; max-height:86vh; overflow-y:auto; padding:18px 20px; }
+  .loading { text-align:center; padding:48px 16px; color:var(--muted); }
+  .err-box { background:rgba(239,68,68,.15); border:1px solid rgba(239,68,68,.45); color:#fecaca; padding:14px; border-radius:10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Vietnamese Sensitive Keyword Curator v2 <span class="pill-ro">Báo cáo Read-only</span></h1>
+      <p id="subtitle">Đang tải dữ liệu báo cáo...</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn" id="expCsvBtn">↓ Xuất CSV (bộ lọc)</button>
+      <button class="btn btn-primary" id="expJsonBtn">↓ Xuất JSON (active)</button>
+    </div>
+  </header>
+
+  <div class="kpis">
+    <div class="kpi"><div class="lbl">Tổng active</div><div class="val" id="kTotal">…</div></div>
+    <div class="kpi"><div class="lbl">moral_custom</div><div class="val" style="color:#fcd34d;" id="kMC">…</div></div>
+    <div class="kpi"><div class="lbl">profanity</div><div class="val" style="color:#fca5a5;" id="kPR">…</div></div>
+    <div class="kpi"><div class="lbl">negative (0)</div><div class="val" style="color:#fecaca;" id="kNeg">…</div></div>
+    <div class="kpi"><div class="lbl">hard_negative (1)</div><div class="val" style="color:#6ee7b7;" id="kHN">…</div></div>
+    <div class="kpi"><div class="lbl">Đã duyệt (marked)</div><div class="val" style="color:#c4b5fd;" id="kMarked">…</div></div>
+    <div class="kpi"><div class="lbl">Đã xóa mềm</div><div class="val" style="color:#94a3b8;" id="kDel">…</div></div>
+    <div class="kpi"><div class="lbl">Bộ 5 câu riêng</div><div class="val" style="color:var(--accent);" id="kEx">…</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Tổng quan theo Batch <span style="color:var(--muted);font-weight:400;font-size:0.8rem;">(click vào 1 batch để lọc nhanh)</span></h2>
+    <div style="overflow-x:auto;">
+      <table class="batch-table">
+        <thead>
+          <tr>
+            <th>Batch</th>
+            <th>Active</th>
+            <th>moral_custom</th>
+            <th>profanity</th>
+            <th>negative (0)</th>
+            <th>hard_negative (1)</th>
+            <th>Đã xóa mềm</th>
+            <th>Tiến độ duyệt (marked)</th>
+          </tr>
+        </thead>
+        <tbody id="batchBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <div class="tl">
+        <input type="search" id="q" placeholder="Tìm keyword, giải trình, nguồn..." />
+        <select id="fTable"><option value="all">Tất cả bảng</option></select>
+        <select id="fBatch"><option value="all">Tất cả batch</option></select>
+        <select id="fHN">
+          <option value="all">Tất cả phân loại</option>
+          <option value="0">negative (0)</option>
+          <option value="1">hard_negative (1)</option>
+        </select>
+        <select id="fMarked">
+          <option value="all">Tất cả tiến độ</option>
+          <option value="1">Đã duyệt (marked = 1)</option>
+          <option value="0">Chưa duyệt (marked = 0)</option>
+        </select>
+        <select id="fDel">
+          <option value="0">Đang dùng (isDeleted = 0)</option>
+          <option value="1">Đã xóa mềm (isDeleted = 1)</option>
+          <option value="all">Hiện tất cả</option>
+        </select>
+        <select id="fEx">
+          <option value="all">Tất cả (5 câu)</option>
+          <option value="has">Có bộ 5 câu riêng</option>
+          <option value="neg4">Gợi ý negative (≥ 4/5)</option>
+          <option value="hn3">Gợi ý hard_negative (&lt; 4/5)</option>
+        </select>
+      </div>
+      <div class="tr">
+        <span id="filtCount" style="font-size:0.83rem;color:var(--accent);font-weight:700;">0 kết quả</span>
+        <select id="fSize">
+          <option value="50">50 / trang</option>
+          <option value="100">100 / trang</option>
+          <option value="200">200 / trang</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th style="width:74px;">Trạng thái</th>
+            <th style="width:56px;">ID</th>
+            <th style="width:190px;">Keyword</th>
+            <th style="width:120px;">Bảng</th>
+            <th style="width:86px;">Batch</th>
+            <th style="width:130px;">Phân loại</th>
+            <th style="width:120px;">Test 5 câu</th>
+            <th>Giải trình lý do xếp bảng</th>
+            <th style="width:135px;">Nguồn</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"><tr><td colspan="9" class="loading">Đang tải dataset_v2...</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="pagination">
+      <div id="pageInfo">0 / 0</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn" id="prevBtn">← Trước</button>
+        <span id="pageLabel">Trang 1</span>
+        <button class="btn" id="nextBtn">Sau →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="exModal" class="modal-bg hidden">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px;">
+      <div>
+        <h2 style="margin:0;font-size:1.1rem;">Kiểm tra ngữ cảnh 5 câu: <span id="exKwTitle" style="color:var(--accent);"></span></h2>
+        <div id="exMeta" style="font-size:0.82rem;color:var(--muted);margin-top:3px;"></div>
+      </div>
+      <button class="btn btn-sm" id="closeExBtn">Đóng</button>
+    </div>
+    <div id="exVerdict" style="padding:10px 12px;border-radius:9px;margin-bottom:12px;font-weight:600;font-size:0.88rem;"></div>
+    <div id="exList" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+</div>
+
+<script>
+let DB = null;
+let curEx = null;
+let filtered = [];
+const state = { q: "", table: "all", batch: "all", hn: "all", marked: "all", deleted: "0", ex: "all", page: 1, size: 50 };
+
+function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function highlightKw(text, kw) {
+  const safe = esc(text);
+  const ek = kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return safe.replace(new RegExp(`(${ek})`, "gi"), `<mark style="background:rgba(56,189,248,.28);color:#e0f2fe;padding:0 4px;border-radius:4px;font-weight:700;">$1</mark>`);
+}
+
+function computeKPIs() {
+  const active = DB.rows.filter(r => !r.d);
+  const mc = active.filter(r => r.t === "moral_custom").length;
+  const pr = active.filter(r => r.t === "profanity").length;
+  const hn = active.filter(r => r.h === 1).length;
+  const neg = active.length - hn;
+  const mk = active.filter(r => r.m === 1).length;
+  const del = DB.rows.length - active.length;
+  document.getElementById("kTotal").textContent = active.length;
+  document.getElementById("kMC").textContent = mc;
+  document.getElementById("kPR").textContent = pr;
+  document.getElementById("kNeg").textContent = neg;
+  document.getElementById("kHN").textContent = hn;
+  document.getElementById("kMarked").textContent = `${mk} (${active.length ? Math.round(mk*100/active.length) : 0}%)`;
+  document.getElementById("kDel").textContent = del;
+  document.getElementById("kEx").textContent = Object.keys(DB.examples).length;
+  document.getElementById("subtitle").textContent =
+    `Bản chụp báo cáo cập nhật lúc ${DB.generated_at} • Quy tắc ưu tiên: moral_custom > profanity • Ngưỡng test 5 câu: ≥ 4/5 tiêu cực → negative (0)`;
+
+  const bb = document.getElementById("batchBody");
+  bb.innerHTML = DB.batches.map(b => {
+    const allB = DB.rows.filter(r => r.b === b);
+    const actB = allB.filter(r => !r.d);
+    const mkB = actB.filter(r => r.m === 1).length;
+    const pct = actB.length ? Math.round(mkB * 100 / actB.length) : 0;
+    return `<tr class="b-row" data-batch="${esc(b)}">
+      <td><span class="badge b-batch">${esc(b)}</span></td>
+      <td><b>${actB.length}</b></td>
+      <td style="color:#fcd34d;">${actB.filter(r => r.t === "moral_custom").length}</td>
+      <td style="color:#fca5a5;">${actB.filter(r => r.t === "profanity").length}</td>
+      <td style="color:#fecaca;">${actB.filter(r => r.h === 0).length}</td>
+      <td style="color:#6ee7b7;">${actB.filter(r => r.h === 1).length}</td>
+      <td style="color:#94a3b8;">${allB.length - actB.length}</td>
+      <td><span class="bar-bg"><span class="bar-fill" style="width:${pct}%"></span></span><span style="font-size:0.8rem;color:#c4b5fd;">${mkB}/${actB.length} (${pct}%)</span></td>
+    </tr>`;
+  }).join("");
+}
+
+function applyFilter() {
+  const q = state.q.trim().toLowerCase();
+  filtered = DB.rows.filter(r => {
+    if (state.deleted === "0" && r.d) return false;
+    if (state.deleted === "1" && !r.d) return false;
+    if (state.table !== "all" && r.t !== state.table) return false;
+    if (state.batch !== "all" && r.b !== state.batch) return false;
+    if (state.hn === "0" && r.h !== 0) return false;
+    if (state.hn === "1" && r.h !== 1) return false;
+    if (state.marked === "1" && !r.m) return false;
+    if (state.marked === "0" && r.m) return false;
+    if (state.ex !== "all") {
+      const ex = DB.examples[`${r.t}:${r.i}`];
+      if (state.ex === "has" && !ex) return false;
+      if (state.ex === "neg4" && (!ex || ex.n < 4)) return false;
+      if (state.ex === "hn3" && (!ex || ex.n >= 4)) return false;
+    }
+    if (q) {
+      if (!r.k.toLowerCase().includes(q) && !r.r.toLowerCase().includes(q) && !r.n.toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+  renderTable();
+}
+
+function renderTable() {
+  const total = filtered.length;
+  document.getElementById("filtCount").textContent = `${total} kết quả`;
+  const pages = Math.max(1, Math.ceil(total / state.size));
+  if (state.page > pages) state.page = pages;
+  const start = (state.page - 1) * state.size;
+  const slice = filtered.slice(start, start + state.size);
+
+  document.getElementById("pageInfo").textContent = total ? `${start + 1} – ${start + slice.length} / ${total}` : "0 / 0";
+  document.getElementById("pageLabel").textContent = `Trang ${state.page} / ${pages}`;
+  document.getElementById("prevBtn").disabled = state.page <= 1;
+  document.getElementById("nextBtn").disabled = state.page >= pages;
+
+  document.getElementById("tbody").innerHTML = slice.map(r => {
+    const key = `${r.t}:${r.i}`;
+    const ex = DB.examples[key];
+    const exHtml = ex
+      ? `<button class="btn btn-sm ex-trigger" data-key="${esc(key)}" data-kw="${esc(r.k)}" data-tbl="${esc(r.t)}">${ex.n}/5 → ${ex.n >= 4 ? "neg" : "hn"}</button>`
+      : `<span style="color:var(--muted);font-size:0.78rem;">—</span>`;
+    const stBadge = r.d
+      ? `<span class="badge b-del">Đã xóa</span>`
+      : r.m ? `<span class="badge b-mk">Done</span>` : `<span style="color:var(--muted);font-size:0.76rem;">Chưa</span>`;
+    return `<tr class="${r.m ? "is-marked" : ""} ${r.d ? "is-del" : ""}">
+      <td>${stBadge}</td>
+      <td style="color:var(--accent);font-variant-numeric:tabular-nums;font-weight:600;${ex ? "cursor:pointer;" : ""}" class="${ex ? "ex-trigger" : ""}" data-key="${esc(key)}" data-kw="${esc(r.k)}" data-tbl="${esc(r.t)}">${r.i}</td>
+      <td><span class="kw-txt" style="font-weight:600;">${esc(r.k)}</span></td>
+      <td><span class="badge ${r.t === "moral_custom" ? "b-mc" : "b-pr"}">${esc(r.t)}</span></td>
+      <td><span class="badge b-batch">${esc(r.b)}</span></td>
+      <td><span class="badge ${r.h ? "b-hn" : "b-neg"}">${r.h ? "hard_negative" : "negative"}</span></td>
+      <td>${exHtml}</td>
+      <td style="color:#cbd5e1;">${esc(r.r)}</td>
+      <td style="color:var(--muted);font-size:0.78rem;">${esc(r.n)}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:24px;">Không có dòng nào phù hợp.</td></tr>`;
+}
+
+function renderExModal() {
+  if (!curEx) return;
+  const exs = curEx.examples;
+  const negCnt = exs.filter(x => x.polarity === "negative").length;
+  const vEl = document.getElementById("exVerdict");
+  if (negCnt >= 4) {
+    vEl.style.background = "rgba(239,68,68,.16)";
+    vEl.style.border = "1px solid rgba(239,68,68,.5)";
+    vEl.style.color = "#fecaca";
+    vEl.textContent = `Kết luận thử nghiệm: ${negCnt}/${exs.length} câu tiêu cực (≥ 4/5) → gợi ý negative (0)`;
+  } else {
+    vEl.style.background = "rgba(16,185,129,.14)";
+    vEl.style.border = "1px solid rgba(16,185,129,.5)";
+    vEl.style.color = "#a7f3d0";
+    vEl.textContent = `Kết luận thử nghiệm: ${negCnt}/${exs.length} câu tiêu cực (< 4/5) → gợi ý hard_negative (1)`;
+  }
+  document.getElementById("exList").innerHTML = exs.map((it, idx) => {
+    const isNeg = it.polarity === "negative";
+    return `<div style="background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:10px 12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px;">
+        <span style="font-size:0.75rem;color:var(--muted);">#${idx + 1} • ${esc(it.source)}</span>
+        <button class="badge ex-btn ${isNeg ? "b-neg" : "b-hn"}" data-idx="${idx}" title="Click để mô phỏng đổi đánh giá câu này (không lưu vào DB)">${isNeg ? "Tiêu cực" : "Tích cực / Trung tính"}</button>
+      </div>
+      <div style="font-size:0.92rem;line-height:1.5;">${highlightKw(it.text, curEx.keyword)}</div>
+      <div style="font-size:0.76rem;color:var(--muted);margin-top:4px;">${esc(it.why)}</div>
+    </div>`;
+  }).join("");
+}
+
+document.getElementById("tbody").addEventListener("click", e => {
+  const el = e.target.closest(".ex-trigger");
+  if (!el) return;
+  const entry = DB.examples[el.dataset.key];
+  if (!entry) return;
+  curEx = { keyword: el.dataset.kw, table: el.dataset.tbl, examples: entry.ex.map(x => ({ ...x })) };
+  document.getElementById("exKwTitle").textContent = curEx.keyword;
+  document.getElementById("exMeta").textContent = `Bảng: ${curEx.table} • Bản mô phỏng read-only (mentor có thể click vào badge từng câu để thử tính lại ngưỡng ≥ 4/5)`;
+  renderExModal();
+  document.getElementById("exModal").classList.remove("hidden");
+});
+
+document.getElementById("exList").addEventListener("click", e => {
+  const btn = e.target.closest(".ex-btn");
+  if (!btn || !curEx) return;
+  const idx = Number(btn.dataset.idx);
+  curEx.examples[idx].polarity = curEx.examples[idx].polarity === "negative" ? "non_negative" : "negative";
+  renderExModal();
+});
+
+document.getElementById("batchBody").addEventListener("click", e => {
+  const tr = e.target.closest("tr.b-row");
+  if (!tr) return;
+  state.batch = tr.dataset.batch;
+  document.getElementById("fBatch").value = state.batch;
+  state.page = 1;
+  applyFilter();
+});
+
+document.getElementById("closeExBtn").addEventListener("click", () => document.getElementById("exModal").classList.add("hidden"));
+document.getElementById("exModal").addEventListener("click", e => { if (e.target.id === "exModal") document.getElementById("exModal").classList.add("hidden"); });
+
+let qTimer;
+document.getElementById("q").addEventListener("input", e => { clearTimeout(qTimer); qTimer = setTimeout(() => { state.q = e.target.value; state.page = 1; applyFilter(); }, 150); });
+for (const [id, key] of [["fTable","table"],["fBatch","batch"],["fHN","hn"],["fMarked","marked"],["fDel","deleted"],["fEx","ex"]]) {
+  document.getElementById(id).addEventListener("change", e => { state[key] = e.target.value; state.page = 1; applyFilter(); });
+}
+document.getElementById("fSize").addEventListener("change", e => { state.size = Number(e.target.value); state.page = 1; renderTable(); });
+document.getElementById("prevBtn").addEventListener("click", () => { if (state.page > 1) { state.page--; renderTable(); } });
+document.getElementById("nextBtn").addEventListener("click", () => { state.page++; renderTable(); });
+
+function downloadBlob(content, name, mime) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+document.getElementById("expCsvBtn").addEventListener("click", () => {
+  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lines = ["table,id,keyword,batch,hard_negative,marked,isDeleted,neg_of_5,reason,note"];
+  for (const r of filtered) {
+    const ex = DB.examples[`${r.t}:${r.i}`];
+    lines.push([r.t, r.i, q(r.k), q(r.b), r.h, r.m, r.d, ex ? ex.n : "", q(r.r), q(r.n)].join(","));
+  }
+  downloadBlob("\uFEFF" + lines.join("\n"), "dataset_v2_filtered.csv", "text/csv;charset=utf-8");
+});
+
+document.getElementById("expJsonBtn").addEventListener("click", () => {
+  const active = DB.rows.filter(r => !r.d).map(r => ({
+    table: r.t, id: r.i, keyword: r.k, batch: r.b, hard_negative: !!r.h, marked: !!r.m, reason: r.r, note: r.n
+  }));
+  downloadBlob(JSON.stringify(active, null, 2), "dataset_v2_active.json", "application/json;charset=utf-8");
+});
+
+(async () => {
+  try {
+    const resp = await fetch("./data.json", { cache: "no-store" });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    DB = await resp.json();
+    document.getElementById("fTable").innerHTML = `<option value="all">Tất cả bảng</option>` + DB.tables.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join("");
+    document.getElementById("fBatch").innerHTML = `<option value="all">Tất cả batch</option>` + DB.batches.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join("");
+    computeKPIs();
+    applyFilter();
+  } catch (err) {
+    document.getElementById("tbody").innerHTML = `<tr><td colspan="9"><div class="err-box">Không tải được data.json: ${esc(err.message)}</div></td></tr>`;
+  }
+})();
+</script>
+</body>
+</html>
