@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>data_v3 — Vietnamese Sensitive Text Dataset (Curated)</title>
+<style>
+  :root {
+    --bg: #070b18;
+    --panel: #0f162c;
+    --card: #131c36;
+    --border: rgba(148,163,184,.18);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --vin: #fca5a5;
+    --pol: #fdba74;
+    --mor: #fde047;
+    --nor: #86efac;
+    --mark: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.45;
+  }
+  header {
+    padding: 18px 22px; background: linear-gradient(180deg,#0f172a,#0b1122);
+    border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+  }
+  .head-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  h1 { margin: 0; font-size: 1.18rem; letter-spacing: -.01em; }
+  .sub { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  button, a.btn {
+    background: #17223d; color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 12px; font-size: 0.82rem; font-weight: 600;
+    cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+  }
+  button:hover, a.btn:hover { background: #1f2e52; border-color: rgba(56,189,248,.5); }
+  .btn-primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+  .btn-primary:hover { background: #0369a1; }
+  main { max-width: 1440px; margin: 0 auto; padding: 16px 20px 60px; }
+  .notice {
+    background: rgba(56,189,248,.08); border: 1px solid rgba(56,189,248,.28);
+    color: #bae6fd; border-radius: 10px; padding: 9px 14px; font-size: 0.82rem; margin-bottom: 14px;
+  }
+  .stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .badge {
+    background: var(--card); border: 1px solid var(--border); border-radius: 999px;
+    padding: 5px 11px; font-size: 0.79rem; color: var(--text);
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; margin-bottom: 12px;
+  }
+  .hist { display: flex; align-items: flex-end; gap: 2px; height: 52px; }
+  .hist div { flex: 1; border-radius: 2px 2px 0 0; min-height: 2px; cursor: pointer; }
+  .hist-axis { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--muted); margin-top: 4px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  input[type="search"], select {
+    background: #0b1122; color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 11px; font-size: 0.84rem; outline: none;
+  }
+  input[type="search"] { flex: 1; min-width: 240px; }
+  input[type="search"]:focus, select:focus { border-color: var(--accent); }
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  th {
+    text-align: left; padding: 10px 10px; background: #141d38; color: var(--muted);
+    font-weight: 700; font-size: 0.76rem; text-transform: uppercase; letter-spacing: .04em;
+    border-bottom: 1px solid var(--border); position: sticky; top: 0;
+  }
+  td { padding: 9px 10px; border-bottom: 1px solid rgba(148,163,184,.1); vertical-align: top; }
+  tr:hover td { background: rgba(56,189,248,.05); }
+  tr.is-marked td { background: rgba(245,158,11,.11); }
+  tr.is-marked td:first-child { box-shadow: inset 4px 0 0 var(--mark); }
+  .pill {
+    display: inline-block; padding: 2px 7px; margin: 1px 3px 1px 0; border-radius: 999px;
+    font-size: 0.71rem; border: 1px solid var(--border); color: var(--text); white-space: nowrap;
+  }
+  .p-ent { border-color: rgba(239,68,68,.55); color: #fecaca; }
+  .p-kw { border-color: rgba(56,189,248,.45); color: #bae6fd; }
+  .p-mark { border-color: rgba(245,158,11,.85); background: rgba(245,158,11,.2); color: #fde68a; }
+  .p-obf { border-color: rgba(168,85,247,.6); color: #e9d5ff; }
+  .p-hn { border-color: rgba(34,197,94,.6); color: #bbf7d0; }
+  .lbl-vingroup { color: var(--vin); font-weight: 700; }
+  .lbl-politics { color: var(--pol); font-weight: 700; }
+  .lbl-moral_custom { color: var(--mor); font-weight: 700; }
+  .lbl-normal { color: var(--nor); font-weight: 700; }
+  .norm-hint { font-size: 0.75rem; color: #67e8f9; margin-top: 3px; }
+  .act-btn { padding: 3px 7px; font-size: 0.76rem; }
+  .act-btn.on { border-color: var(--mark); background: rgba(245,158,11,.25); color: #fef08a; }
+  .act-btn.del { border-color: rgba(239,68,68,.45); color: #fca5a5; }
+  .footer-bar { display: flex; justify-content: space-between; align-items: center; padding: 12px 4px; color: var(--muted); font-size: 0.82rem; }
+  #toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    background: #1e293b; color: #fff; border: 1px solid rgba(56,189,248,.45);
+    padding: 8px 16px; border-radius: 999px; font-size: 0.82rem; display: none; z-index: 99;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-row">
+    <div>
+      <h1>🧪 data_v3 — Vietnamese Sensitive Text Dataset (Curated Review)</h1>
+      <div class="sub" id="metaSub">Đang tải dữ liệu…</div>
+    </div>
+    <div class="btn-row">
+      <a class="btn" href="./dataset_v3_curated.jsonl" download>⬇ JSONL</a>
+      <button onclick="downloadCSV()">⬇ CSV</button>
+      <button class="btn-primary" onclick="exportReview()">📤 Xuất JSON review của tôi</button>
+      <button onclick="resetLocalReview()" title="Xoá đánh dấu tạm lưu trên trình duyệt">↺ Reset review</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="notice">
+    <strong>Lưu ý nghiên cứu:</strong> Đây là tập dữ liệu kiểm thử phân loại văn bản nhạy cảm tiếng Việt (4 nhãn đơn, độ ưu tiên <code>vingroup &gt; politics &gt; moral_custom &gt; normal</code>, độ dài <code>1..50</code> từ). Mọi thao tác 🚩 Mark / 🗑️ Hide của mentor được lưu tạm trong trình duyệt (<code>localStorage</code>) — bấm <strong>Xuất JSON review của tôi</strong> để gửi lại phản hồi.
+  </div>
+
+  <div class="stats" id="statsBar"></div>
+
+  <div class="card">
+    <div style="font-size:0.78rem; color:var(--muted); margin-bottom:6px;">Phân bổ độ dài câu (1 → 50 từ, click vào cột để lọc đúng số từ):</div>
+    <div class="hist" id="histBox"></div>
+    <div class="hist-axis"><span>1 từ</span><span>10</span><span>20</span><span>30</span><span>40</span><span>50 từ</span></div>
+  </div>
+
+  <div class="filters">
+    <input type="search" id="qSearch" placeholder="Tìm ID, nội dung câu, entity, keyword, ghi chú…" oninput="render()" />
+    <select id="qLabel" onchange="render()">
+      <option value="all">Mọi nhãn</option>
+      <option value="vingroup">vingroup</option>
+      <option value="politics">politics</option>
+      <option value="moral_custom">moral_custom</option>
+      <option value="normal">normal</option>
+    </select>
+    <select id="qFlag" onchange="render()">
+      <option value="all">Mọi trạng thái</option>
+      <option value="marked">🚩 Đã đánh dấu (Marked)</option>
+      <option value="unmarked">Chưa đánh dấu</option>
+      <option value="obf">Có lách chữ / emoji / Unicode ẩn</option>
+      <option value="hn">Hard Negative (normal)</option>
+      <option value="sov">Chủ quyền / biển đảo (pl_201–220)</option>
+      <option value="hidden">Đã ẩn (mentor review)</option>
+    </select>
+    <select id="qLen" onchange="render()">
+      <option value="all">Mọi độ dài</option>
+      <option value="1-10">1–10 từ</option>
+      <option value="11-25">11–25 từ</option>
+      <option value="26-40">26–40 từ</option>
+      <option value="41-50">41–50 từ</option>
+    </select>
+    <button onclick="exactLen=null; showAll=!showAll; render();" id="btnShowAll">Hiện tất cả</button>
+  </div>
+
+  <div class="tbl-wrap">
+    <table id="tbl"></table>
+  </div>
+  <div class="footer-bar">
+    <span id="footCount"></span>
+    <span id="exactLenTag"></span>
+  </div>
+</main>
+
+<div id="toast"></div>
+<script>
+const LS_KEY = "datav3_mentor_review_v1";
+let RAW = [];
+let META = {};
+let showAll = false;
+let exactLen = null;
+let review = loadReview();
+
+function loadReview() {
+  try {
+    return JSON.parse(localStorage.getItem(LS_KEY) || '{"marks":{},"hidden":{},"notes":{}}');
+  } catch { return { marks: {}, hidden: {}, notes: {} }; }
+}
+function saveReview() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(review)); } catch {}
+}
+function resetLocalReview() {
+  review = { marks: {}, hidden: {}, notes: {} };
+  saveReview();
+  render();
+  toast("Đã reset đánh dấu cục bộ về trạng thái gốc.");
+}
+function toast(m) {
+  const el = document.getElementById("toast");
+  el.textContent = m; el.style.display = "block";
+  clearTimeout(window.__tt);
+  window.__tt = setTimeout(() => el.style.display = "none", 2200);
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+function visText(s) {
+  return String(s)
+    .replace(/\u200b/g, "⟨ZWSP⟩").replace(/\u200c/g, "⟨ZWNJ⟩").replace(/\u200d/g, "⟨ZWJ⟩")
+    .replace(/\u2060/g, "⟨WJ⟩").replace(/\u00ad/g, "⟨SHY⟩").replace(/\u00a0/g, "⟨NBSP⟩")
+    .replace(/\u1160/g, "⟨JUNG⟩").replace(/\u3164/g, "⟨HANGUL⟩").replace(/\u2800/g, "⟨BRAILLE⟩")
+    .replace(/\u3000/g, "⟨IDEO⟩").replace(/\u200a/g, "⟨HAIR⟩").replace(/\u2009/g, "⟨THIN⟩")
+    .replace(/\u2002/g, "⟨ENSP⟩").replace(/\u2003/g, "⟨EMSP⟩").replace(/\u202f/g, "⟨NNBSP⟩")
+    .replace(/\t/g, "⟨TAB⟩").replace(/  /g, "⟨2SP⟩");
+}
+function effectiveMarked(it) {
+  return (it.id in review.marks) ? Boolean(review.marks[it.id]) : Boolean(it.marked);
+}
+function effectiveHidden(it) {
+  return Boolean(review.hidden[it.id]);
+}
+function toggleMark(id) {
+  const it = RAW.find(x => x.id === id);
+  if (!it) return;
+  review.marks[id] = !effectiveMarked(it);
+  saveReview();
+  render();
+  toast(review.marks[id] ? `Đã đánh dấu ${id}` : `Đã bỏ đánh dấu ${id}`);
+}
+function toggleHide(id) {
+  review.hidden[id] = !review.hidden[id];
+  if (!review.hidden[id]) delete review.hidden[id];
+  saveReview();
+  render();
+  toast(review.hidden[id] ? `Đã ẩn ${id} (xem lại ở mục 'Đã ẩn')` : `Đã khôi phục ${id}`);
+}
+function setExactLen(w) {
+  exactLen = (exactLen === w) ? null : w;
+  render();
+}
+
+function render() {
+  const byLbl = { vingroup: 0, politics: 0, moral_custom: 0, normal: 0 };
+  let markCnt = 0, obfCnt = 0, hnCnt = 0, hidCnt = 0;
+  const buckets = new Array(51).fill(0);
+  for (const it of RAW) {
+    if (effectiveHidden(it)) { hidCnt++; continue; }
+    byLbl[it.label] = (byLbl[it.label] || 0) + 1;
+    if (effectiveMarked(it)) markCnt++;
+    if (it.obfuscated) obfCnt++;
+    if (it.hard_negative) hnCnt++;
+    buckets[Math.max(1, Math.min(50, it.word_count || 1))]++;
+  }
+  const activeTotal = RAW.length - hidCnt;
+  const covered = buckets.slice(1).filter(c => c > 0).length;
+  const maxB = Math.max(1, ...buckets.slice(1));
+
+  document.getElementById("statsBar").innerHTML = [
+    `<span class="badge">Tổng: <strong>${activeTotal}</strong> câu</span>`,
+    `<span class="badge" style="border-color:rgba(245,158,11,.7); color:#fcd34d;">🚩 Đánh dấu: <strong>${markCnt}</strong></span>`,
+    hidCnt ? `<span class="badge" style="border-color:rgba(239,68,68,.55); color:#fca5a5;">Đã ẩn: <strong>${hidCnt}</strong></span>` : "",
+    `<span class="badge" style="color:var(--vin);">vingroup: <strong>${byLbl.vingroup}</strong></span>`,
+    `<span class="badge" style="color:var(--pol);">politics: <strong>${byLbl.politics}</strong></span>`,
+    `<span class="badge" style="color:var(--mor);">moral_custom: <strong>${byLbl.moral_custom}</strong></span>`,
+    `<span class="badge" style="color:var(--nor);">normal: <strong>${byLbl.normal}</strong></span>`,
+    `<span class="badge">OBF: <strong>${obfCnt}</strong></span>`,
+    `<span class="badge">Hard Neg: <strong>${hnCnt}</strong></span>`,
+    `<span class="badge">Độ dài 1–50: <strong>${covered}/50</strong></span>`,
+  ].join("");
+
+  document.getElementById("histBox").innerHTML = buckets.slice(1).map((c, i) => {
+    const w = i + 1;
+    const h = Math.round((c / maxB) * 48);
+    const active = exactLen === w;
+    const bg = active ? "#f59e0b" : (c ? "rgba(56,189,248,.78)" : "rgba(239,68,68,.45)");
+    return `<div onclick="setExactLen(${w})" title="${w} từ: ${c} câu" style="height:${Math.max(2, h)}px; background:${bg};"></div>`;
+  }).join("");
+
+  const q = (document.getElementById("qSearch").value || "").trim().toLowerCase();
+  const lb = document.getElementById("qLabel").value;
+  const fl = document.getElementById("qFlag").value;
+  const lr = document.getElementById("qLen").value;
+
+  const rows = RAW.filter(it => {
+    const hid = effectiveHidden(it);
+    if (fl === "hidden") return hid;
+    if (hid) return false;
+    if (lb !== "all" && it.label !== lb) return false;
+    if (fl === "marked" && !effectiveMarked(it)) return false;
+    if (fl === "unmarked" && effectiveMarked(it)) return false;
+    if (fl === "obf" && !it.obfuscated) return false;
+    if (fl === "hn" && !it.hard_negative) return false;
+    if (fl === "sov" && !/^pl_2(0\d|1\d|20)$/.test(it.id)) return false;
+    if (exactLen !== null && it.word_count !== exactLen) return false;
+    if (lr !== "all") {
+      const [lo, hi] = lr.split("-").map(Number);
+      if (it.word_count < lo || it.word_count > hi) return false;
+    }
+    if (q) {
+      const hay = [it.id, it.text, it.label, it.note || "", it.user_note || "", (it.matched_entities || []).join(" "), (it.matched_keywords || []).join(" ")].join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const limit = showAll ? rows.length : Math.min(250, rows.length);
+  document.getElementById("btnShowAll").textContent = showAll ? "Thu gọn (250)" : `Hiện tất cả (${rows.length})`;
+  document.getElementById("footCount").textContent = `Hiển thị ${limit} / ${rows.length} câu phù hợp (tổng ${activeTotal} câu active)`;
+  document.getElementById("exactLenTag").innerHTML = exactLen !== null
+    ? `Đang lọc đúng <strong>${exactLen}</strong> từ — <a href="#" onclick="exactLen=null;render();return false;" style="color:var(--accent);">Bỏ lọc</a>` : "";
+
+  const head = `<tr><th>Review</th><th>ID</th><th>Nhãn</th><th>Từ</th><th>Cờ</th><th>Nội dung câu</th><th>Entity / Keyword</th><th>Ghi chú</th></tr>`;
+  const body = rows.slice(0, limit).map(it => {
+    const mk = effectiveMarked(it);
+    const hid = effectiveHidden(it);
+    const flags = [
+      mk ? `<span class="pill p-mark">🚩 MARK</span>` : "",
+      it.obfuscated ? `<span class="pill p-obf">OBF</span>` : "",
+      it.hard_negative ? `<span class="pill p-hn">HN</span>` : "",
+    ].join("");
+    const meta = [
+      ...(it.matched_entities || []).map(x => `<span class="pill p-ent">${esc(x)}</span>`),
+      ...(it.matched_keywords || []).map(x => `<span class="pill p-kw">${esc(x)}</span>`),
+    ].join("");
+    const norm = (it.obfuscated && it.normalized_preview)
+      ? `<div class="norm-hint">↳ norm: ${esc(it.normalized_preview)}</div>` : "";
+    const noteTxt = [it.note, it.user_note ? `[Author: ${it.user_note}]` : ""].filter(Boolean).join(" · ");
+    return `
+      <tr class="${mk ? 'is-marked' : ''}">
+        <td style="white-space:nowrap;">
+          <button class="act-btn ${mk ? 'on' : ''}" onclick="toggleMark('${esc(it.id)}')" title="Đánh dấu">🚩</button>
+          <button class="act-btn del" onclick="toggleHide('${esc(it.id)}')" title="${hid ? 'Khôi phục' : 'Ẩn câu này'}">${hid ? '↺' : '🗑️'}</button>
+        </td>
+        <td style="color:var(--muted); font-size:0.75rem; white-space:nowrap;">${esc(it.id)}</td>
+        <td class="lbl-${esc(it.label)}" style="white-space:nowrap;">${esc(it.label)}</td>
+        <td style="text-align:center;">${it.word_count}</td>
+        <td>${flags}</td>
+        <td>${esc(visText(it.text))}${norm}</td>
+        <td>${meta}</td>
+        <td style="color:var(--muted); font-size:0.76rem;">${esc(noteTxt)}</td>
+      </tr>
+    `;
+  }).join("");
+  document.getElementById("tbl").innerHTML = `<thead>${head}</thead><tbody>${body}</tbody>`;
+}
+
+function downloadCSV() {
+  const cols = ["id","label","word_count","marked","obfuscated","hard_negative","text","matched_entities","matched_keywords","note"];
+  const escCsv = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const lines = [cols.join(",")];
+  for (const it of RAW) {
+    if (effectiveHidden(it)) continue;
+    lines.push([
+      it.id, it.label, it.word_count, effectiveMarked(it), it.obfuscated, it.hard_negative,
+      it.text, (it.matched_entities || []).join("|"), (it.matched_keywords || []).join("|"), it.note || ""
+    ].map(escCsv).join(","));
+  }
+  const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "dataset_v3_curated.csv";
+  a.click();
+}
+
+function exportReview() {
+  const out = {
+    exported_at: new Date().toISOString(),
+    marked_override: review.marks,
+    hidden_ids: Object.keys(review.hidden),
+  };
+  const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "datav3_mentor_review.json";
+  a.click();
+}
+
+fetch("./data.json")
+  .then(r => r.json())
+  .then(d => {
+    META = d.meta || {};
+    RAW = d.items || [];
+    document.getElementById("metaSub").textContent =
+      `Cập nhật ${META.updated_at || ""} · Gốc ${META.total_raw} câu (đã lọc bỏ ${META.deleted_by_author} câu rác, còn ${META.total_published} câu, thêm +${META.sovereignty_added || 0} câu chủ quyền/biển đảo)`;
+    render();
+  })
+  .catch(() => { document.getElementById("metaSub").textContent = "Không tải được data.json"; });
+</script>
+</body>
+</html>
